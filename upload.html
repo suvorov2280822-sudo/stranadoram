@@ -9,6 +9,7 @@ h1{font-size:22px;margin:8px 0 4px}.sub{color:#a99aa6;font-size:14px;margin-bott
 .row{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;background:#1c181f;border-radius:10px;margin:6px 0;font-size:14px}
 .bar{height:8px;background:#2a242d;border-radius:5px;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;width:0;background:#ff5c96;transition:width .2s}
 .ok{color:#6fdc8c}.err{color:#ff6b6b}#st{font-size:14px;color:#cbbfc8}
+.fn{font-size:12px;color:#a99aa6;word-break:break-all;margin-top:3px}.tag{font-size:12px;padding:1px 7px;border-radius:8px;background:#1f3a27;color:#6fdc8c;margin-left:4px}.tag.bad{background:#3a1f22;color:#ff6b6b}.warn{outline:1px solid #ff6b6b}
 </style></head><body>
 <h1>📤 Загрузка серий</h1>
 <div class="sub">Выбери все серии из галереи. Порядок определяется по номеру серии в названии файла («серия 12» → 12-я). Можно добавлять файлы несколькими заходами. Качество не сжимается.</div>
@@ -35,7 +36,7 @@ $('clr').onclick=()=>{files=[];$('sum').innerHTML=$('list').innerHTML='';$('go')
 $('f').onchange=()=>{const seen=new Set(files.map(f=>f.name+f.size));for(const f of $('f').files)if(!seen.has(f.name+f.size))files.push(f);files.sort(nat);$('f').value='';$('clr').hidden=false;$('pick').textContent='➕ Добавить ещё';const tot=files.reduce((s,f)=>s+f.size,0);
  $('sum').innerHTML=`<div class="row"><b>${files.length} серий</b><span>${mb(tot)}</span></div>`;
  const ns=files.map(f=>epn(f.name)),dup=ns.some((n,i)=>n!=null&&ns.indexOf(n)!==i),none=ns.some(n=>n==null);
- $('list').innerHTML=(dup||none?`<div class="row err">⚠️ ${none?'У некоторых файлов нет номера серии в названии':'Есть повторяющиеся номера серий'} — проверь порядок</div>`:'')+files.map((f,i)=>`<div class="row" id="r${i}"><span><b>Серия ${i+1}</b> · ${f.name.length>38?f.name.slice(0,38)+'…':f.name}</span><span>${mb(f.size)}</span></div>`).join('');
+ $('list').innerHTML=(dup||none||ns.some((n,i)=>n!==i+1)?`<div class="row err">⚠️ ${none?'У некоторых файлов нет номера серии в названии':(dup?'Есть повторяющиеся номера серий':'Номера серий идут с пропуском')} — проверь порядок</div>`:'')+files.map((f,i)=>{const n=ns[i],bad=n!==i+1;return `<div class="row${bad?' warn':''}" id="r${i}"><div><b>Серия ${i+1}</b> <span class="tag${bad?' bad':''}">в названии: ${n??'нет номера'}</span><div class="fn">${f.name}</div></div><span>${mb(f.size)}</span></div>`}).join('');
  $('go').hidden=!files.length};
 function put(url,file,i){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('content-type','video/mp4');
  x.upload.onprogress=e=>{prog[i]=e.loaded;draw()};x.onload=()=>x.status==200?res():rej(x.status);x.onerror=()=>rej('net');x.send(file)})}
