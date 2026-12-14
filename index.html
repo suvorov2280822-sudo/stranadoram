@@ -135,9 +135,22 @@ async function openDrama(id,epNum){
   v.onerror=()=>{document.getElementById('sub').textContent=`Серия ${cur}: не удалось загрузить видео`};
   play(cur,false);
 }
+async function subOk(){try{const r=await fetch('https://vwxdclxwtoxiuykdcahz.supabase.co/functions/v1/sub',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData})});const d=await r.json();return d.ok!==false}catch(e){return true}}
+async function subGate(){if(await subOk())return true;
+ return new Promise(res=>{
+  app.innerHTML=`<div class="empty" style="padding-top:70px;text-align:center"><div class="logo"><span>Страна</span> <b>Дорам</b></div>
+  <p style="font-size:17px;margin:18px 20px 6px">📢 Чтобы смотреть дорамы, подпишись на наш канал</p>
+  <p style="opacity:.7;margin:0 24px 18px">Там выходят новые дорамы каждый день 👑</p>
+  <a class="btn main" id="sg1" style="display:inline-block;text-decoration:none;margin:6px">📢 Подписаться</a><br>
+  <button class="btn" id="sg2" style="margin:10px">✅ Я подписался</button><div id="sg3" style="opacity:.75;min-height:22px"></div></div>`;
+  document.getElementById('sg1').onclick=e=>{e.preventDefault();tg?.openTelegramLink?tg.openTelegramLink('https://t.me/doramalande'):location.href='https://t.me/doramalande'};
+  document.getElementById('sg2').onclick=async()=>{document.getElementById('sg3').textContent='Проверяю…';
+   if(await subOk()){res(true)}else{document.getElementById('sg3').textContent='Пока не видно подписки. Подпишись и нажми ещё раз 🙏'}};
+ }).then(ok=>{app.innerHTML='';return ok})}
 tg?.BackButton?.onClick(()=>{home()});
 (async()=>{
   if(!initData){app.innerHTML=`<div class="empty" style="padding-top:80px"><div class="logo"><span>Страна</span> <b>Дорам</b></div><p>Смотреть можно только в Telegram</p><a class="btn main" style="display:inline-block;text-decoration:none;margin-top:10px" href="https://t.me/StranaDoramBot/watch">Открыть в Telegram</a></div>`;return}
+  if(!(await subGate()))return;
   try{await Promise.all([loadCat(),loadMe()])}catch(e){app.innerHTML='<div class="err">Нет связи с сервером. Попробуй позже.</div>';return}
   const sp=tg?.initDataUnsafe?.start_param||new URLSearchParams(location.search).get('tgWebAppStartParam')||'';
   const m=sp.match(/^d(\d+)$/);
