@@ -71,8 +71,9 @@ function card(d,extra=''){return `<div class="item" data-d="${d.id}"><div class=
 function home(){
   tg?.BackButton?.hide();
   const q=state.q.trim().toLowerCase();
-  const list=CAT.filter(d=>(state.g==='all'||d.genre===state.g)&&(!q||d.title.toLowerCase().includes(q)));
-  const used=[...new Set(CAT.map(d=>d.genre))];
+  const gl=d=>(d.genres&&d.genres.length?d.genres:[d.genre]);
+  const list=CAT.filter(d=>(state.g==='all'||gl(d).includes(state.g))&&(!q||d.title.toLowerCase().includes(q)));
+  const usedSet=new Set(CAT.flatMap(gl));const used=Object.keys(GEN).filter(k=>usedSet.has(k));
   const chips=[['all','Все'],...used.map(g=>[g,GEN[g]||g])];
   const byId=Object.fromEntries(CAT.map(d=>[d.id,d]));
   const cont=ME.map(p=>({p,d:byId[p.drama_id]})).filter(x=>x.d);
