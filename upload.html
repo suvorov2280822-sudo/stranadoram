@@ -1,0 +1,54 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Загрузка серий</title>
+<style>
+body{margin:0;background:#121014;color:#f4ecf2;font:16px -apple-system,system-ui,sans-serif;padding:calc(var(--top,0px) + 16px) 16px 40px}
+h1{font-size:22px;margin:8px 0 4px}.sub{color:#a99aa6;font-size:14px;margin-bottom:18px}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:600;background:linear-gradient(135deg,#ff5c96,#ec1e78);color:#fff;margin:10px 0}
+.btn:disabled{opacity:.45}.ghost{background:#241f27}
+.row{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;background:#1c181f;border-radius:10px;margin:6px 0;font-size:14px}
+.bar{height:8px;background:#2a242d;border-radius:5px;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;width:0;background:#ff5c96;transition:width .2s}
+.ok{color:#6fdc8c}.err{color:#ff6b6b}#st{font-size:14px;color:#cbbfc8}
+</style></head><body>
+<h1>📤 Загрузка серий</h1>
+<div class="sub">Выбери все серии из галереи. Порядок — по названию файлов (IMG_3568, IMG_3569…). Качество не сжимается.</div>
+<input id="f" type="file" accept="video/*" multiple hidden>
+<button class="btn" id="pick">🎬 Выбрать серии</button>
+<div id="sum"></div>
+<button class="btn" id="go" hidden>⬆️ Загрузить</button>
+<div class="bar" id="barw" hidden><i id="bar"></i></div><div id="st"></div>
+<div id="list"></div>
+<script>
+const tg=Telegram.WebApp;tg.ready();tg.expand();try{tg.setHeaderColor('#121014');tg.setBackgroundColor('#121014')}catch(e){}
+try{const t=(tg.contentSafeAreaInset?.top||0)+(tg.safeAreaInset?.top||0);document.body.style.setProperty('--top',t+'px')}catch(e){}
+const FN='https://vwxdclxwtoxiuykdcahz.supabase.co/functions/v1/upload';
+const $=id=>document.getElementById(id);let files=[];
+const nat=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+const mb=b=>(b/1048576).toFixed(1)+' МБ';
+async function call(b){const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,initData:tg.initData})});return r.json()}
+function dur(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';const u=URL.createObjectURL(file);v.onloadedmetadata=()=>{res(Math.round(v.duration)||null);URL.revokeObjectURL(u)};v.onerror=()=>res(null);setTimeout(()=>res(null),4000);v.src=u})}
+if(!tg.initData){document.body.innerHTML='<h1>Открой из бота</h1>'}
+$('pick').onclick=()=>$('f').click();
+$('f').onchange=()=>{files=[...$('f').files].sort(nat);const tot=files.reduce((s,f)=>s+f.size,0);
+ $('sum').innerHTML=`<div class="row"><b>${files.length} серий</b><span>${mb(tot)}</span></div>`;
+ $('list').innerHTML=files.map((f,i)=>`<div class="row" id="r${i}"><span>${i+1}. ${f.name}</span><span>${mb(f.size)}</span></div>`).join('');
+ $('go').hidden=!files.length};
+function put(url,file,i){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('content-type','video/mp4');
+ x.upload.onprogress=e=>{prog[i]=e.loaded;draw()};x.onload=()=>x.status==200?res():rej(x.status);x.onerror=()=>rej('net');x.send(file)})}
+let prog=[],total=0;function draw(){const d=prog.reduce((s,x)=>s+x,0);$('bar').style.width=(100*d/total).toFixed(1)+'%'}
+$('go').onclick=async()=>{
+ $('go').disabled=$('pick').disabled=true;tg.enableClosingConfirmation?.();$('barw').hidden=false;$('st').textContent='Подготовка…';
+ total=files.reduce((s,f)=>s+f.size,0);prog=files.map(()=>0);
+ const r=await call({a:'init',files:files.map(f=>({name:f.name,size:f.size}))});
+ if(r.error){$('st').innerHTML=r.error=='full'?'<span class="err">Не хватает места в хранилище. Удали старую дораму или подними лимит: /limit</span>':'<span class="err">Ошибка: '+r.error+'</span>';return}
+ let done=0,next=0,fail=0;
+ async function worker(){while(next<files.length){const i=next++;const f=files[i];
+  for(let t=0;t<3;t++){try{await put(r.urls[i].url,f,i);break}catch(e){if(t==2){fail++;$('r'+i).classList.add('err');continue}}}
+  if($('r'+i).classList.contains('err'))continue;
+  await call({a:'done',i:i+1,key:r.urls[i].key,name:f.name,size:f.size,duration:await dur(f)});
+  done++;$('r'+i).classList.add('ok');$('st').textContent=`Загружено ${done} из ${files.length}`}}
+ await Promise.all([worker(),worker(),worker()]);
+ if(fail){$('st').innerHTML=`<span class="err">Не загрузилось: ${fail}. Проверь интернет и попробуй ещё раз.</span>`;$('go').disabled=false;return}
+ await call({a:'finish'});tg.disableClosingConfirmation?.();$('st').innerHTML='<span class="ok">✅ Готово! Вернись в бот и напиши название.</span>';
+ setTimeout(()=>tg.close(),1500)};
+</script></body></html>
