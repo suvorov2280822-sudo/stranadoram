@@ -61,7 +61,7 @@ const app=document.getElementById('app');
 let CAT=null,GEN={},ME=[],state={q:'',g:'all'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const INIT='&init='+encodeURIComponent(initData);
-const cov=d=>d.has_cover?`background-image:url('${API}?a=cover&id=${d.id}${INIT}')`:'';
+const covUrl=d=>d.cover_url||(d.has_cover?`${API}?a=cover&id=${d.id}${INIT}`:'');const cov=d=>covUrl(d)?`background-image:url('${covUrl(d)}')`:'';
 const plural=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'серия':a>=2&&a<=4&&(b<10||b>=20)?'серии':'серий'};
 async function j(u,o){const r=await fetch(u,o);return r.json()}
 async function loadCat(){const r=await j(`${API}?a=catalog${INIT}`);CAT=r.dramas||[];GEN=r.genres||{}}
@@ -112,7 +112,7 @@ async function openDrama(id,epNum){
   let cur=epNum||saved?.last_episode||1;
   if(cur>d.episodes.length)cur=1;
   const seen=saved?.last_episode||0;
-  app.innerHTML=`<div class="player"><video id="v" playsinline controls preload="auto" controlslist="nodownload noremoteplayback noplaybackrate" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" oncontextmenu="return false" poster="${d.has_cover?`${API}?a=cover&id=${d.id}${INIT}`:''}"></video></div>
+  app.innerHTML=`<div class="player"><video id="v" playsinline controls preload="auto" controlslist="nodownload noremoteplayback noplaybackrate" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" oncontextmenu="return false" poster="${covUrl(d)}"></video></div>
   <div class="ptitle">${esc(d.title)}</div><div class="psub" id="sub"></div>
   <div class="ctrl"><button class="btn" id="prev">⏮ Пред.</button><button class="btn main" id="next">След. ⏭</button></div>
   ${d.synopsis?`<div class="syn">${esc(d.synopsis)}</div>`:''}
@@ -120,7 +120,7 @@ async function openDrama(id,epNum){
   const v=document.getElementById('v');
   function play(n,auto){
     cur=n;const e=d.episodes[n-1];if(!e)return;
-    v.src=`${API}?a=video&ep=${e.id}${INIT}`;
+    v.src=e.url||`${API}?a=video&ep=${e.id}${INIT}`;
     if(auto)v.play().catch(()=>{});
     document.getElementById('sub').textContent=`Серия ${n} из ${d.episodes.length}`;
     document.getElementById('prev').disabled=n<=1;
