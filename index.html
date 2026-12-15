@@ -23,6 +23,7 @@ h3{font-size:16px;margin:18px 0 10px}
 .row .item{flex:none;width:31%}
 .item{cursor:pointer}
 .cover{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(160deg,#5b2a45,#251a2e);background-size:cover;background-position:center;position:relative;overflow:hidden}
+.views{position:absolute;right:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:999px}
 .badge{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:999px}
 .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}.prog i{display:block;height:100%;background:var(--pink)}
 .name{font-size:12.5px;margin-top:6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -67,7 +68,8 @@ async function j(u,o){const r=await fetch(u,o);return r.json()}
 async function loadCat(){const r=await j(`${API}?a=catalog${INIT}`);CAT=r.dramas||[];GEN=r.genres||{}}
 async function loadMe(){if(!initData)return;try{const r=await j(`${API}?a=me`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initData})});ME=r.progress||[]}catch(e){}}
 function haptic(){try{tg?.HapticFeedback?.selectionChanged()}catch(e){}}
-function card(d,extra=''){return `<div class="item" data-d="${d.id}"><div class="cover" style="${cov(d)}">${extra}<span class="badge">${d.episodes_count} ${plural(d.episodes_count)}</span></div><div class="name">${esc(d.title)}</div></div>`}
+const fv=n=>{n=n||0;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e3?(n/1e3).toFixed(1).replace('.0','')+'K':String(n)};
+function card(d,extra=''){return `<div class="item" data-d="${d.id}"><div class="cover" style="${cov(d)}">${extra}<span class="views">👁 ${fv(d.opens)}</span><span class="badge">${d.episodes_count} ${plural(d.episodes_count)}</span></div><div class="name">${esc(d.title)}</div></div>`}
 function home(){
   tg?.BackButton?.hide();
   const q=state.q.trim().toLowerCase();
@@ -84,7 +86,7 @@ function home(){
   <input class="search" id="q" placeholder="Поиск дорамы" value="${esc(state.q)}">
   <div class="chips">${chips.map(([k,l])=>`<div class="chip ${state.g===k?'on':''}" data-g="${k}">${esc(l)}</div>`).join('')}</div>`;
   if(!browsing){
-    if(day)h+=`<div class="hero" data-d="${day.id}"><div class="cover" style="${cov(day)}"></div><div class="info"><div class="s">Дорама дня</div><div class="t">${esc(day.title)}</div><div class="s">${day.episodes_count} ${plural(day.episodes_count)}</div></div></div>`;
+    if(day)h+=`<div class="hero" data-d="${day.id}"><div class="cover" style="${cov(day)}"></div><div class="info"><div class="s">Дорама дня</div><div class="t">${esc(day.title)}</div><div class="s">${day.episodes_count} ${plural(day.episodes_count)} · 👁 ${fv(day.opens)}</div></div></div>`;
     if(cont.length)h+=`<h3>Продолжить смотреть</h3><div class="row">${cont.map(({p,d})=>card(d,`<div class="prog"><i style="width:${Math.round(p.last_episode/d.episodes_count*100)}%"></i></div>`)).join('')}</div>`;
     if(top.length>3)h+=`<h3>Популярное</h3><div class="row">${top.slice(0,10).map(d=>card(d)).join('')}</div>`;
     h+=`<h3>Все дорамы</h3>`;
